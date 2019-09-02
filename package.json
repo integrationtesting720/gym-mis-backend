@@ -1,0 +1,38 @@
+{
+  "name": "veemo-server-boilerplate",
+  "version": "1.0.0",
+  "description": "Template service for Veemo Desk",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "test": "npm test",
+    "start": "nodemon --experimental-modules --es-module-specifier-resolution=node server.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitlab.com/vma-app/desk.git"
+  },
+  "author": "sohelkhalifa99@gmail.com",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://gitlab.com/vma-app/desk/issues"
+  },
+  "homepage": "https://gitlab.com/vma-app/desk#readme",
+  "dependencies": {
+    "@hapi/boom": "^7.4.2",
+    "@sendgrid/mail": "^6.4.0",
+    "app-root-path": "^2.2.1",
+    "body-parser": "^1.19.0",
+    "cookie-parser": "^1.4.4",
+    "dotenv": "^8.0.0",
+    "express": "^4.17.1",
+    "jsonwebtoken": "^8.5.1",
+    "knex": "^0.19.1",
+    "lodash": "^4.17.15",
+    "pg": "^7.12.0",
+    "winston": "^3.2.1"
+  },
+  "devDependencies": {
+    "nodemon": "^1.19.1"
+  }
+}
