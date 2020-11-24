@@ -1,6 +1,6 @@
-export const serve = async (req, res, next) => {
-	return res.send({
-		status: 200,
-		message: 'OK'
-	});
-}
+export const serve = async (req, res) => {
+  return res.send({
+    status: 200,
+    message: 'OK'
+  });
+};

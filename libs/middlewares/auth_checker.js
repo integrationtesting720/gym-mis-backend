@@ -1,26 +1,40 @@
 import jwt from 'jsonwebtoken';
-import Config from '../../config';
-export const isLoggedIn = (req, res, next) => {
-  if (req.query.testing) {
+
+import config from '../../config';
+import db from '../../db';
+
+export const isLoggedIn = async (req, res, next) => {
+  try {
+    if (!req.headers.authorization) {
+      return res.unauthorized('Authentication required');
+    }
+    const token = req.headers.authorization.replace(/Bearer /, '');
+
+    const decoded = jwt.verify(token, config.jwt.secret);
+
     req.user = {
-      accountId: 38
+      id: decoded.id,
+      accountId: decoded.accountId,
+      token: req.headers.authorization,
+      plan: decoded.plan
     };
-    return next();
-  }
-  if (!req.headers.authorization) {
+
+    const [userTokens] = await db('user_tokens')
+      .select('token')
+      .where({ token })
+      .limit(1);
+
+    const [universalToken] = await db('users')
+      .select('token')
+      .where({ id: decoded.id, token })
+      .limit(1);
+
+    if (!userTokens && !universalToken) {
+      return res.forbidden({ logout: true, message: 'Token expired!' });
+    }
+
+    next();
+  } catch (error) {
     return res.unauthorized('Authentication required');
   }
-  const token = req.headers.authorization.replace(/Bearer /, '');
-  jwt.verify(token, Config.JWT_SECRET, function(err, decoded) {
-    if (err) {
-      return res.unauthorized('Invalid auth token');
-    } else {
-      if (decoded.i == 25) decoded.i = 12;
-      req.user = {
-        id: decoded.i,
-        accountId: decoded.a
-      };
-      next();
-    }
-  });
 };
