@@ -1,7 +1,8 @@
 import express from 'express';
-const router = express.Router();
 
 import { serve } from '../api/index';
+
+const router = express.Router();
 
 router.get('/', serve);
 

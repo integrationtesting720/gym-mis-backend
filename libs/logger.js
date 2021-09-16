@@ -1,58 +1,81 @@
-import appRoot from 'app-root-path';
 import winston from 'winston';
-const { format } = winston;
+import DailyRotateFile from 'winston-daily-rotate-file';
+import morgan from 'morgan';
+import config from '../config';
 
-const {
-	combine,
-	timestamp,
-	label,
-	printf,
-} = format;
-
-const myFormat = printf(info => {
-	return `${info.timestamp} [${process.env.APP_NAME}] ${info.message}`;
+// created separate httpLogger because we want to log express request separatly
+const httpLogger = winston.createLogger({
+  // format: winston.format.simple(),
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.splat(),
+    winston.format.simple()
+  ),
+  transports: [
+    new DailyRotateFile({
+      name: 'info-file',
+      filename: './logs/http-%DATE%.log',
+      level: 'info',
+      json: false
+    })
+  ],
+  exitOnError: false
 });
 
-var options = {
-	file: {
-		level: 'info',
-		filename: `${appRoot}/logs/app.log`,
-		handleExceptions: true,
-		json: true,
-		maxsize: 5242880, // 5MB
-		maxFiles: 5,
-		colorize: false,
-	},
-	console: {
-		level: 'info',
-		handleExceptions: true,
-		json: false,
-		colorize: true,
-	},
+// logger to log all other logs type from application to exception
+const logger = winston.createLogger({
+  // format: winston.format.simple(),
+  format: winston.format.combine(
+    winston.format.timestamp(),
+    winston.format.splat(),
+    winston.format.simple()
+  ),
+  transports: [
+    new DailyRotateFile({
+      name: 'info-file',
+      filename: './logs/info-%DATE%.log',
+      level: 'info',
+      json: false,
+      zippedArchive: true,
+      maxSize: '20m',
+      maxFiles: '14d'
+    }),
+    new DailyRotateFile({
+      name: 'error-file',
+      filename: './logs/error-%DATE%.log',
+      level: 'error',
+      json: false,
+      zippedArchive: true,
+      maxSize: '20m',
+      maxFiles: '14d'
+    }),
+    new winston.transports.Console({
+      name: 'info',
+      json: true
+    })
+  ],
+  exceptionHandlers: [
+    new winston.transports.File({
+      name: 'exception-file',
+      filename: `./logs/${config.logger.exceptionLogFileName}.log`,
+      json: true
+    })
+  ],
+  exitOnError: false
+});
+
+// appender function to use winston file transport
+const stream = {
+  write: message => httpLogger.info(message)
 };
 
-// instantiate a new Winston Logger with the settings defined above
-var logger = winston.createLogger({
-	format: combine(
-		label({
-			label: 'info',
-		}),
-		timestamp(),
-		myFormat
-	),
-	transports: [
-		new winston.transports.File(options.file),
-		new winston.transports.Console(options.console),
-	],
-	exitOnError: false, // do not exit on handled exceptions
-});
-
-// create a stream object with a 'write' function that will be used by `morgan`
-logger.stream = {
-	write: function(message, encoding) {
-		// use the 'info' log level so the output will be picked up by both transports (file and console)
-		logger.info(message);
-	},
+// morgan is used to capture http log
+morgan.format('full', config.logger.httpLogFormat);
+// wrapper function act as middleware for express
+logger.startHttpLogger = () => {
+  return morgan('full', {
+    stream
+  });
 };
 
 export default logger;

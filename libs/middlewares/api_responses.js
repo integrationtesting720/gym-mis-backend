@@ -1,28 +1,19 @@
 import http from 'http';
 
-const prepareBody = (code, payload, message, page) => {
+const prepareBody = (code, payload, message) => {
   const statusCode = code;
-
-  if (!message) {
-    message = http.STATUS_CODES[statusCode];
-  }
-
-  if (!payload) {
-    payload = undefined;
-  }
 
   return {
     statusCode,
-    message,
-    page,
-    payload
+    message: message || http.STATUS_CODES[statusCode],
+    payload: payload || undefined
   };
 };
 
-const respond = (req, res, next) => {
-  res.ok = (data = null, message = 'OK', page) => {
+export const apiResponses = (_req, res, next) => {
+  res.ok = (data = null, message = 'OK') => {
     res.status(200);
-    return res.json(prepareBody(200, data, message, page));
+    return res.json(prepareBody(200, data, message));
   };
 
   res.created = (data = null, message) => {
@@ -30,7 +21,7 @@ const respond = (req, res, next) => {
     return res.json(prepareBody(201, data, message));
   };
 
-  res.noContent = (data, message) => {
+  res.noContent = message => {
     res.status(204);
     return res.json(prepareBody(204, null, message));
   };
@@ -69,7 +60,6 @@ const respond = (req, res, next) => {
     error.output = output;
     return next(error);
   };
+
   next();
 };
-
-export default respond;

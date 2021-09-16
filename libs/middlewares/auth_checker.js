@@ -1,7 +1,7 @@
 import jwt from 'jsonwebtoken';
 
-import config from '../../config';
 import db from '../../db';
+import config from '../../config';
 
 export const isLoggedIn = async (req, res, next) => {
   try {
@@ -16,7 +16,11 @@ export const isLoggedIn = async (req, res, next) => {
       id: decoded.id,
       accountId: decoded.accountId,
       token: req.headers.authorization,
-      plan: decoded.plan
+      status: decoded.status,
+      activePlan: decoded.activePlan,
+      plans: decoded.plans,
+      quantity: decoded.quantity || 5,
+      endAt: decoded.endAt
     };
 
     const [userTokens] = await db('user_tokens')
