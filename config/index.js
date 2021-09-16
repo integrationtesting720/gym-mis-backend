@@ -16,5 +16,11 @@ export default {
     sessionSecret: process.env.SESSION_SECRET,
     mode: process.env.APP_MODE || 'development'
   },
-  jwt: { secret: process.env.JWT_SECRET }
+  jwt: { secret: process.env.JWT_SECRET },
+  logger: {
+    exceptionLogFileName: 'exception',
+    logFileSize: 5242880,
+    httpLogFormat:
+      ':remote-addr - :remote-user [:date] ":method :url HTTP/:http-version" :status :res[content-length] :response-time ms ":referrer" ":user-agent"'
+  }
 };
