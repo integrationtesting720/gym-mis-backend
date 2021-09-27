@@ -26,7 +26,7 @@ db.raw('select 1+1 as result')
     logger.info('[db] Connected with db');
   })
   .catch(err => {
-    console.error(err);
+    logger.error(err);
     process.exit(1);
   });
 
