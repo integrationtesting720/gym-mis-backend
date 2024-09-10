@@ -1,8 +1,9 @@
-import http from 'http';
+const http = require('http');
 
-import app from './app';
-import logger from './libs/logger';
-import config from './config';
+const app = require('./app');
+const logger = require('./libs/logger');
+
+const config = require('./config');
 
 // Create HTTP server.
 

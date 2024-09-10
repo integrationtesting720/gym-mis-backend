@@ -1,10 +1,10 @@
-import express from 'express';
-import cookieParser from 'cookie-parser';
+const express = require('express');
+const cookieParser = require('cookie-parser');
 
-import routes from './routes';
+const routes = require('./routes');
 
-import logger from './libs/logger';
-import { apiResponses } from './libs/middlewares/api_responses';
+const logger = require('./libs/logger');
+const { apiResponses } = require('./libs/middlewares/api_responses');
 
 const app = express();
 
@@ -41,4 +41,4 @@ app.use((err, req, res, next) => {
   return res.status(err.output.statusCode).json(err.output);
 });
 
-export default app;
+module.exports = app;

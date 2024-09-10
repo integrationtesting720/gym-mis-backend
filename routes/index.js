@@ -1,9 +1,8 @@
-import express from 'express';
-
-import { serve } from '../api/index';
+const express = require('express');
+const { serve } = require('../api/index');
 
 const router = express.Router();
 
 router.get('/', serve);
 
-export default router;
+module.exports = router;

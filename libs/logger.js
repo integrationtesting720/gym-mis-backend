@@ -1,7 +1,7 @@
-import winston from 'winston';
-import DailyRotateFile from 'winston-daily-rotate-file';
-import morgan from 'morgan';
-import config from '../config';
+const winston = require('winston');
+const DailyRotateFile = require('winston-daily-rotate-file');
+const morgan = require('morgan');
+const config = require('../config');
 
 // created separate httpLogger because we want to log express request separatly
 const httpLogger = winston.createLogger({
@@ -78,4 +78,7 @@ logger.startHttpLogger = () => {
   });
 };
 
-export default logger;
+module.exports = {
+  logger,
+  httpLogger
+};
