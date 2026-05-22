@@ -3,9 +3,7 @@ const DailyRotateFile = require('winston-daily-rotate-file');
 const morgan = require('morgan');
 const config = require('../config');
 
-// created separate httpLogger because we want to log express request separatly
 const httpLogger = winston.createLogger({
-  // format: winston.format.simple(),
   format: winston.format.combine(
     winston.format.timestamp(),
     winston.format.splat(),
@@ -22,9 +20,7 @@ const httpLogger = winston.createLogger({
   exitOnError: false
 });
 
-// logger to log all other logs type from application to exception
 const logger = winston.createLogger({
-  // format: winston.format.simple(),
   format: winston.format.combine(
     winston.format.timestamp(),
     winston.format.splat(),
@@ -64,21 +60,18 @@ const logger = winston.createLogger({
   exitOnError: false
 });
 
-// appender function to use winston file transport
 const stream = {
   write: message => httpLogger.info(message)
 };
 
-// morgan is used to capture http log
 morgan.format('full', config.logger.httpLogFormat);
-// wrapper function act as middleware for express
+
 logger.startHttpLogger = () => {
   return morgan('full', {
     stream
   });
 };
 
-module.exports = {
-  logger,
-  httpLogger
-};
+logger.httpLogger = httpLogger;
+
+module.exports = logger;

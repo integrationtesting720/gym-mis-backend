@@ -32,7 +32,7 @@ app.use(apiResponses);
 
 app.use('/', routes);
 
-app.use((err, req, res, next) => {
+app.use((err, req, res, _next) => {
   if (!err.output) {
     return res.status(500).json({
       statusCode: 500

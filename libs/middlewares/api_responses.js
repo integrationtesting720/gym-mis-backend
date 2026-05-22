@@ -1,4 +1,4 @@
-import http from 'http';
+const http = require('http');
 
 const prepareBody = (code, payload, message) => {
   const statusCode = code;
@@ -10,7 +10,7 @@ const prepareBody = (code, payload, message) => {
   };
 };
 
-export const apiResponses = (_req, res, next) => {
+const apiResponses = (_req, res, next) => {
   res.ok = (data = null, message = 'OK') => {
     res.status(200);
     return res.json(prepareBody(200, data, message));
@@ -63,3 +63,5 @@ export const apiResponses = (_req, res, next) => {
 
   next();
 };
+
+module.exports = { apiResponses };

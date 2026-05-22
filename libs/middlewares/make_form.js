@@ -1,19 +1,22 @@
-import formidable from 'formidable';
+const { formidable } = require('formidable');
 
-import logger from '../logger';
+const logger = require('../logger');
 
-const parseForm = req =>
-  new Promise((resolve, reject) => {
-    const form = new formidable.IncomingForm();
-    form.parse(req, (err, fields, files) => {
-      if (err) {
-        return reject(err);
-      }
-      return resolve({ body: fields, files: Object.values(files) });
-    });
-  });
+const parseForm = async req => {
+  const form = formidable({});
+  const [fields, files] = await form.parse(req);
 
-export const makeForm = async (req, res, next) => {
+  const flatFields = {};
+  for (const [key, value] of Object.entries(fields)) {
+    flatFields[key] = value.length === 1 ? value[0] : value;
+  }
+
+  const flatFiles = Object.values(files).flat();
+
+  return { body: flatFields, files: flatFiles };
+};
+
+const makeForm = async (req, res, next) => {
   try {
     if (
       req.headers['content-type'] &&
@@ -31,3 +34,5 @@ export const makeForm = async (req, res, next) => {
     return res.internalServerError(error.message);
   }
 };
+
+module.exports = { makeForm };

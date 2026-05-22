@@ -1,5 +1,7 @@
-import joi from 'joi';
+const joi = require('joi');
 
-export const schema1 = joi.object({
+const schema1 = joi.object({
   key: joi.string()
 });
+
+module.exports = { schema1 };

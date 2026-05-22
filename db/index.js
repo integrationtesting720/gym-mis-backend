@@ -1,7 +1,7 @@
-import knex from 'knex';
+const knex = require('knex');
 
-import logger from '../libs/logger';
-import config from '../config';
+const logger = require('../libs/logger');
+const config = require('../config');
 
 const db = knex({
   client: 'postgres',
@@ -30,4 +30,4 @@ db.raw('select 1+1 as result')
     process.exit(1);
   });
 
-export default db;
+module.exports = db;

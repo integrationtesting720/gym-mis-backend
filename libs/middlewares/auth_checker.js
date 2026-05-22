@@ -1,9 +1,9 @@
-import jwt from 'jsonwebtoken';
+const jwt = require('jsonwebtoken');
 
-import db from '../../db';
-import config from '../../config';
+const db = require('../../db');
+const config = require('../../config');
 
-export const isLoggedIn = async (req, res, next) => {
+const isLoggedIn = async (req, res, next) => {
   try {
     if (!req.headers.authorization) {
       return res.unauthorized('Authentication required');
@@ -38,7 +38,9 @@ export const isLoggedIn = async (req, res, next) => {
     }
 
     next();
-  } catch (error) {
+  } catch {
     return res.unauthorized('Authentication required');
   }
 };
+
+module.exports = { isLoggedIn };
