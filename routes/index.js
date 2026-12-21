@@ -1,8 +1,10 @@
 const express = require('express');
-const { serve } = require('../api/index');
+
+const coachOnboardingRoutes = require('./coach');
 
 const router = express.Router();
 
-router.get('/', serve);
+// v1 routes
+router.use('/coach', coachOnboardingRoutes);
 
 module.exports = router;

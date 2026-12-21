@@ -1,0 +1,19 @@
+---
+description: Keep Gym MIS backend documentation in sync with code changes
+alwaysApply: true
+---
+
+# Documentation Maintenance Rule
+
+Whenever you modify code in this repository, update the corresponding documentation in `docs/` in the same change:
+
+- **Routes, controllers, or Joi schemas** (`routes/**`, `api/**`, `schema/**`):
+  Update `docs/api-reference.md` (endpoints, request/response payloads, validation rules, error messages) and `postman/Gym-MIS.postman_collection.json`.
+- **Database migrations or Knex config** (`db/migration/**`, `knexfile.js`):
+  Update `docs/database.md` (tables, columns, defaults, constraints).
+- **Domain constants or business rules** (`libs/constants.js`, onboarding/OTP logic):
+  Update `docs/fundamentals.md` and `docs/api-reference.md`.
+- **App setup, middleware, auth, or logging** (`app.js`, `server.js`, `libs/middlewares/**`, `libs/logger.js`):
+  Update `docs/architecture.md`.
+- **Dependencies, scripts, or environment variables** (`package.json`, `.env.sample`):
+  Update `docs/fundamentals.md` and `README.md`.

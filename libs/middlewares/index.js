@@ -1,5 +1,4 @@
 const { apiResponses } = require('./api_responses');
-const { isLoggedIn } = require('./auth_checker');
-const { makeForm } = require('./make_form');
+const { isLoggedIn, isCoachLoggedIn } = require('./auth_checker');
 
-module.exports = { apiResponses, isLoggedIn, makeForm };
+module.exports = { apiResponses, isLoggedIn, isCoachLoggedIn };

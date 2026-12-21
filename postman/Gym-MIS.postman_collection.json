@@ -1,0 +1,249 @@
+{
+  "info": {
+    "_postman_id": "3c9a1f7e-2b4d-4e8a-9f1c-6d5e7b8a9c10",
+    "name": "Gym MIS - Coach Onboarding",
+    "description": "Coach registration, OTP verification, and Step 4 onboarding APIs for Gym MIS.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Coach Onboarding",
+      "item": [
+        {
+          "name": "1. Coach Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "const data = json?.data || json;",
+                  "if (data.requestId) {",
+                  "  pm.collectionVariables.set('requestId', data.requestId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Arjun Mehta\",\n  \"email\": \"{{email}}\",\n  \"password\": \"Secret123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/register",
+              "host": [
+                "{{END_POINT}}"
+              ],
+              "path": [
+                "v1",
+                "gym",
+                "coach",
+                "register"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Verify OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "const data = json?.data || json;",
+                  "pm.test('Response includes token', function () {",
+                  "  pm.expect(data.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test('Response includes onboarding status and metadata', function () {",
+                  "  pm.expect(data.isOnboardingDone).to.be.a('boolean');",
+                  "  pm.expect(data.onboarding).to.be.an('object');",
+                  "  pm.expect(data.metadata).to.be.an('object');",
+                  "  pm.expect(data.metadata.SPECIALTIES).to.be.an('array');",
+                  "});",
+                  "if (data.token) {",
+                  "  pm.collectionVariables.set('token', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"otp\": \"123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/verify-otp",
+              "host": [
+                "{{END_POINT}}"
+              ],
+              "path": [
+                "v1",
+                "gym",
+                "coach",
+                "verify-otp"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Resume Onboarding (Get Status + Metadata)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "const data = json?.data || json;",
+                  "pm.test('Response includes onboarding status and metadata', function () {",
+                  "  pm.expect(data.isOnboardingDone).to.be.a('boolean');",
+                  "  pm.expect(data.onboarding).to.be.an('object');",
+                  "  pm.expect(data.metadata).to.be.an('object');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/onboarding/metadata",
+              "host": [
+                "{{END_POINT}}"
+              ],
+              "path": [
+                "v1",
+                "gym",
+                "coach",
+                "onboarding",
+                "metadata"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Save Coach Onboarding",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"specialties\": [\"Strength\", \"HIIT\"],\n  \"trainingDays\": [\"Mon\", \"Wed\", \"Fri\", \"Sat\"],\n  \"startTimes\": [\"06:00\", \"17:00\", \"19:00\"],\n  \"sessionLength\": 45,\n  \"ratePerSession\": 1500,\n  \"gym\": \"Iron House Satellite\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/onboarding",
+              "host": [
+                "{{END_POINT}}"
+              ],
+              "path": [
+                "v1",
+                "gym",
+                "coach",
+                "onboarding"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "END_POINT",
+      "value": "http://localhost:6000",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "arjun.mehta@example.com",
+      "type": "string"
+    },
+    {
+      "key": "requestId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}

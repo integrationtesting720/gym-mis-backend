@@ -30,7 +30,7 @@ app.use((req, res, next) => {
 
 app.use(apiResponses);
 
-app.use('/', routes);
+app.use('/v1/gym', routes);
 
 app.use((err, req, res, _next) => {
   if (!err.output) {

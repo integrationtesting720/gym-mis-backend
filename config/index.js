@@ -16,6 +16,14 @@ module.exports = {
     sessionSecret: process.env.SESSION_SECRET,
     mode: process.env.APP_MODE || 'development'
   },
+  redis: {
+    enabled: process.env.REDIS_ENABLED === 'true',
+    host: process.env.REDIS_HOST || '127.0.0.1',
+    port: Number(process.env.REDIS_PORT) || 6379,
+    password: process.env.REDIS_PASSWORD || '',
+    db: Number(process.env.REDIS_DB) || 0,
+    keyPrefix: process.env.REDIS_KEY_PREFIX || 'gym-mis:'
+  },
   jwt: { secret: process.env.JWT_SECRET },
   logger: {
     exceptionLogFileName: 'exception',
