@@ -31,10 +31,26 @@ exports.up = async knex => {
     table.timestamp('updatedAt', { useTz: true }).defaultTo(knex.fn.now());
     table.timestamp('deletedAt', { useTz: true });
   });
+  await knex.schema.createTable('verifications', table => {
+    table.increments();
+    table
+      .integer('coachId')
+      .notNullable()
+      .unique()
+      .references('id')
+      .inTable('coaches');
+    table.string('otp');
+    table.string('requestId').unique();
+    table.string('action');
+    table.timestamp('expireAt', { useTz: true });
+    table.boolean('isVerified').notNullable().defaultTo(false);
+    table.timestamp('createdAt', { useTz: true }).defaultTo(knex.fn.now());
+  });
 };
 
 exports.down = async knex => {
   await knex.schema
+    .dropTableIfExists('verifications')
     .dropTableIfExists('coaches')
     .dropTableIfExists('unverified_registrations');
 };

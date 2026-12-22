@@ -62,7 +62,7 @@ const isCoachLoggedIn = async (req, res, next) => {
 
     const [coach] = await db('coaches')
       .select('id', 'email', 'fullName', 'isVerified', 'isOnboardingDone')
-      .where({ id: decoded.coachId })
+      .where({ id: decoded.coachId, token })
       .whereNull('deletedAt')
       .limit(1);
 

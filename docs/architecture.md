@@ -18,11 +18,11 @@
 │   ├── index.js
 │   └── v1/
 │       └── coach/
-│           └── onboarding.js       # Coach registration, OTP verification, onboarding handlers
+│           └── onboarding.js       # Coach registration, OTP, onboarding, login, password reset, logout handlers
 ├── db/
 │   ├── index.js                    # Knex instance initialization
 │   └── migration/
-│       └── 20261221062023_coach.js # Initial schema migration
+│       └── 20261221062023_coach.js # Initial schema (unverified_registrations, coaches, verifications)
 ├── libs/
 │   ├── constants.js                # Verification actions & COACH_ONBOARDING metadata
 │   ├── logger.js                   # Winston + daily rotate file + Morgan HTTP logger
@@ -92,8 +92,13 @@ Protected coach routes use `isCoachLoggedIn` (`libs/middlewares/auth_checker.js`
 1. Reads `Authorization: Bearer <token>` header.
 2. Verifies the JWT signature with `verifyJWTtoken(token)` using `config.jwt.secret`.
 3. Confirms `decoded.coachId` exists.
-4. Loads the coach from `coaches` (`id`, `email`, `fullName`, `isVerified`, `isOnboardingDone`) where `deletedAt IS NULL`.
+4. Loads the coach from `coaches` (`id`, `email`, `fullName`, `isVerified`, `isOnboardingDone`) where `id = decoded.coachId`, `token = <bearer token>`, and `deletedAt IS NULL`.
 5. Attaches `req.coach` and calls `next()`; otherwise returns `401 Unauthorized`.
+
+### Session model
+Each coach has a single active session, stored in `coaches.token`:
+- **Verify OTP / Login** write a new JWT to `coaches.token`, so any older token stops working.
+- **Logout** and **Reset Password** set `coaches.token = NULL`, so the current token is rejected immediately.
 
 ## Logging
 
@@ -101,4 +106,8 @@ Configured in `libs/logger.js`:
 
 - **Application logs**: Console + daily rotating files in `logs/info-%DATE%.log` and `logs/error-%DATE%.log` (max `20m`, retained `14d`, gzipped).
 - **HTTP logs**: Morgan stream writing to `logs/http-%DATE%.log`.
-- **Uncaught exceptions**: Written to `logs/<exceptionLogFileName>.log`.
+- **Uncaught exceptions**: Printed to the console and written to `logs/<exceptionLogFileName>.log`, then the process exits (`exitOnError: true`), so startup errors such as a missing module crash visibly instead of leaving the server hanging.
+
+## Key Dependencies
+
+- **Password hashing**: `bcryptjs` (pure JS; `hashSync` / `compareSync`). The native `bcrypt` package is not installed.

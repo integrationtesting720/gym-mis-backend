@@ -51,13 +51,14 @@ const logger = winston.createLogger({
     })
   ],
   exceptionHandlers: [
+    new winston.transports.Console(),
     new winston.transports.File({
       name: 'exception-file',
       filename: `./logs/${config.logger.exceptionLogFileName}.log`,
       json: true
     })
   ],
-  exitOnError: false
+  exitOnError: true
 });
 
 const stream = {

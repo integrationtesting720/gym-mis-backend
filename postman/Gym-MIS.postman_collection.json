@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "3c9a1f7e-2b4d-4e8a-9f1c-6d5e7b8a9c10",
     "name": "Gym MIS - Coach Onboarding",
-    "description": "Coach registration, OTP verification, and Step 4 onboarding APIs for Gym MIS.",
+    "description": "Coach registration, OTP verification, onboarding, login/logout, and password reset APIs for Gym MIS.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -222,6 +222,212 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Coach Auth",
+      "item": [
+        {
+          "name": "1. Coach Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "const data = json?.payload || json;",
+                  "if (data.token) {",
+                  "  pm.collectionVariables.set('token', data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"Secret123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/login",
+              "host": ["{{END_POINT}}"],
+              "path": ["v1", "gym", "coach", "login"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2. Forgot Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "const data = json?.payload || json;",
+                  "if (data.requestId) {",
+                  "  pm.collectionVariables.set('resetRequestId', data.requestId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/forgot-password",
+              "host": ["{{END_POINT}}"],
+              "path": ["v1", "gym", "coach", "forgot-password"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "3. Verify Reset OTP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{resetRequestId}}\",\n  \"otp\": \"123456\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/verify-reset-otp",
+              "host": ["{{END_POINT}}"],
+              "path": ["v1", "gym", "coach", "verify-reset-otp"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "4. Reset Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{resetRequestId}}\",\n  \"password\": \"Secret123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/reset-password",
+              "host": ["{{END_POINT}}"],
+              "path": ["v1", "gym", "coach", "reset-password"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "5. Resend OTP",
+          "description": "Works for both a sign-up requestId (from Register) and a password reset requestId (from Forgot Password). Swap {{resetRequestId}} for {{requestId}} to resend a sign-up OTP.",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"{{resetRequestId}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/resend-otp",
+              "host": ["{{END_POINT}}"],
+              "path": ["v1", "gym", "coach", "resend-otp"]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "6. Coach Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{END_POINT}}/v1/gym/coach/logout",
+              "host": ["{{END_POINT}}"],
+              "path": ["v1", "gym", "coach", "logout"]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "variable": [
@@ -242,6 +448,11 @@
     },
     {
       "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "resetRequestId",
       "value": "",
       "type": "string"
     }

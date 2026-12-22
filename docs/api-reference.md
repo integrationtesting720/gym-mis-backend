@@ -115,6 +115,8 @@ Returns the authenticated coach's current onboarding status, saved onboarding fi
 - **Method & Path**: `GET /v1/gym/coach/onboarding/metadata`
 - **Auth**: Required (`Authorization: Bearer <token>`)
 
+> All protected routes require the token to match the coach's current `coaches.token`. Tokens stop working after logout, a new login, or a password reset.
+
 **Success Response (`200 OK`)**:
 ```json
 {
@@ -197,4 +199,187 @@ Saves the coach's onboarding profile and marks `isOnboardingDone = true`.
 - `400 Bad Request` — Validation error.
 - `401 Unauthorized` — Missing or invalid Bearer token.
 - `404 Not Found` — `"Coach not found"`.
+- `500 Internal Server Error` — Unexpected server error.
+
+---
+
+### 5. Coach Login
+Authenticates a coach with email and password, issues a new JWT (stored in `coaches.token`, replacing any previous session), and returns onboarding state + metadata.
+
+- **Method & Path**: `POST /v1/gym/coach/login`
+- **Auth**: Public
+
+**Request Body** (`CoachLoginSchema`):
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `email` | string | Required, valid email, lowercased, trimmed |
+| `password` | string | Required, min 5 |
+
+**Success Response (`200 OK`)**:
+```json
+{
+  "statusCode": 200,
+  "message": "OK",
+  "payload": {
+    "message": "Coach logged in",
+    "token": "<jwt-token>",
+    "isOnboardingDone": true,
+    "onboarding": {
+      "specialties": ["Strength", "HIIT"],
+      "trainingDays": ["Mon", "Wed", "Fri"],
+      "startTimes": ["06:00", "17:00"],
+      "sessionLength": 60,
+      "ratePerSession": 1500,
+      "currency": "INR",
+      "gym": "Iron Paradise"
+    },
+    "metadata": { "SPECIALTIES": ["..."], "TRAINING_DAYS": ["..."], "START_TIMES": ["..."], "SESSION_LENGTHS": [30, 45, 60], "CERT_STATUS": { "PENDING": "pending", "VERIFIED": "verified" } }
+  }
+}
+```
+
+**Error Responses**:
+- `400 Bad Request` — Validation error, `"Coach not found"`, or `"Wrong password"`.
+- `500 Internal Server Error` — Unexpected server error.
+
+---
+
+### 6. Forgot Password (Step 1 of 3)
+Starts a password reset for a verified coach. Replaces any existing row for the coach in `verifications` with a new `reset_password` OTP valid for 5 minutes.
+
+- **Method & Path**: `POST /v1/gym/coach/forgot-password`
+- **Auth**: Public
+
+**Request Body** (`CoachForgotPasswordSchema`):
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `email` | string | Required, valid email, lowercased, trimmed |
+
+**Success Response (`200 OK`)**:
+```json
+{
+  "statusCode": 200,
+  "message": "OK",
+  "payload": {
+    "message": "OTP sent for password reset",
+    "requestId": "a1b2c3d4e5f60718293a"
+  }
+}
+```
+
+**Error Responses**:
+- `400 Bad Request` — Validation error or `"Coach not found"`.
+- `500 Internal Server Error` — Unexpected server error.
+
+---
+
+### 7. Verify Reset OTP (Step 2 of 3)
+Checks the password reset OTP and marks the verification as `isVerified = true`, which unlocks Reset Password.
+
+- **Method & Path**: `POST /v1/gym/coach/verify-reset-otp`
+- **Auth**: Public
+
+**Request Body** (`CoachVerifySchema`):
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `requestId` | string | Required (from Forgot Password) |
+| `otp` | string | Required (currently stubbed to `"123456"` in dev) |
+
+**Success Response (`200 OK`)**:
+```json
+{
+  "statusCode": 200,
+  "message": "OK",
+  "payload": {
+    "isVerified": true,
+    "requestId": "a1b2c3d4e5f60718293a"
+  }
+}
+```
+
+**Error Responses**:
+- `400 Bad Request` — Validation error, `"Invalid requestId"`, `"OTP expired"`, or `"Invalid otp"`.
+- `500 Internal Server Error` — Unexpected server error.
+
+---
+
+### 8. Reset Password (Step 3 of 3)
+Sets a new password once the reset OTP has been verified. Clears `coaches.token` (ending any active session) and deletes the verification row. The coach then logs in with the new password.
+
+- **Method & Path**: `POST /v1/gym/coach/reset-password`
+- **Auth**: Public
+
+**Request Body** (`CoachResetPasswordSchema`):
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `requestId` | string | Required (must have passed Verify Reset OTP) |
+| `password` | string | Required, min 5 |
+
+**Success Response (`200 OK`)**:
+```json
+{
+  "statusCode": 200,
+  "message": "OK",
+  "payload": {
+    "message": "Password reset successful"
+  }
+}
+```
+
+**Error Responses**:
+- `400 Bad Request` — Validation error, `"Invalid request"` (unknown `requestId` or OTP not verified yet), or `"Coach not found"`.
+- `500 Internal Server Error` — Unexpected server error.
+
+---
+
+### 9. Resend OTP
+Regenerates the OTP and resets the 5-minute expiry for an existing `requestId`. Works for both scenarios:
+1. **Verified coach** (password reset): `requestId` found in `verifications`; also resets `isVerified` to `false`.
+2. **Unverified coach** (sign-up): otherwise, `requestId` found in `unverified_registrations`.
+
+- **Method & Path**: `POST /v1/gym/coach/resend-otp`
+- **Auth**: Public
+
+**Request Body** (`CoachResendOtpSchema`):
+| Field | Type | Constraints |
+| --- | --- | --- |
+| `requestId` | string | Required |
+
+**Success Response (`200 OK`)**:
+```json
+{
+  "statusCode": 200,
+  "message": "OK",
+  "payload": {
+    "message": "OTP resent",
+    "requestId": "a1b2c3d4e5f60718293a"
+  }
+}
+```
+
+**Error Responses**:
+- `400 Bad Request` — Validation error or `"Invalid requestId"` (not found in either table).
+- `500 Internal Server Error` — Unexpected server error.
+
+---
+
+### 10. Coach Logout
+Clears `coaches.token`, so the current JWT is rejected by all protected routes.
+
+- **Method & Path**: `POST /v1/gym/coach/logout`
+- **Auth**: Required (`Authorization: Bearer <token>`)
+
+**Success Response (`200 OK`)**:
+```json
+{
+  "statusCode": 200,
+  "message": "OK",
+  "payload": {
+    "message": "Coach logged out"
+  }
+}
+```
+
+**Error Responses**:
+- `401 Unauthorized` — Missing, invalid, or already logged-out token.
 - `500 Internal Server Error` — Unexpected server error.

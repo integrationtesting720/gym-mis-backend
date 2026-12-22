@@ -43,8 +43,30 @@ const CoachOnboardingSchema = Joi.object({
   gym: Joi.string().trim().min(2).max(120).required()
 });
 
+const CoachLoginSchema = Joi.object({
+  email: Email.required(),
+  password: Joi.string().min(5).required()
+});
+
+const CoachForgotPasswordSchema = Joi.object({
+  email: Email.required()
+});
+
+const CoachResetPasswordSchema = Joi.object({
+  requestId: Joi.string().required(),
+  password: Joi.string().min(5).required()
+});
+
+const CoachResendOtpSchema = Joi.object({
+  requestId: Joi.string().required()
+});
+
 module.exports = {
   RegisterCoachSchema,
   CoachVerifySchema,
-  CoachOnboardingSchema
+  CoachOnboardingSchema,
+  CoachLoginSchema,
+  CoachForgotPasswordSchema,
+  CoachResetPasswordSchema,
+  CoachResendOtpSchema
 };

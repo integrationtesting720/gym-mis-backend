@@ -2,7 +2,7 @@
 
 ## Overview
 
-**Gym MIS** (Gym Management Information System) is a backend service built with Node.js, Express 5, and PostgreSQL (via Knex). It currently powers **coach registration, email/OTP verification, and coach onboarding**.
+**Gym MIS** (Gym Management Information System) is a backend service built with Node.js, Express 5, and PostgreSQL (via Knex). It currently powers **coach registration, email/OTP verification, coach onboarding, login/logout, and password reset**.
 
 ## Core Domain Concepts
 
@@ -38,12 +38,45 @@ sequenceDiagram
   API-->>C: 200 OK { message, coach }
 ```
 
+### Coach Login, Logout & Password Reset
+
+```mermaid
+sequenceDiagram
+  participant C as Client
+  participant API as Gym MIS API
+  participant DB as PostgreSQL
+
+  C->>API: POST /v1/gym/coach/login (email, password)
+  API->>DB: Check password, save new JWT in coaches.token
+  API-->>C: 200 OK { token, isOnboardingDone, onboarding, metadata }
+
+  C->>API: POST /v1/gym/coach/logout (Bearer token)
+  API->>DB: coaches.token = NULL
+  API-->>C: 200 OK
+
+  C->>API: POST /v1/gym/coach/forgot-password (email)
+  API->>DB: Replace verifications row (reset_password, OTP, 5-min expiry)
+  API-->>C: 200 OK { requestId }
+
+  C->>API: POST /v1/gym/coach/verify-reset-otp (requestId, otp)
+  API->>DB: Check OTP & expiry, isVerified = true
+  API-->>C: 200 OK { isVerified, requestId }
+
+  C->>API: POST /v1/gym/coach/reset-password (requestId, password)
+  API->>DB: Update password, coaches.token = NULL, delete verifications row
+  API-->>C: 200 OK
+```
+
 ## Business Rules
 
 - **Unique Coach Email**: Registration is rejected if an account with the same email already exists in `coaches`.
 - **Single Active Pending Registration**: If a non-expired `account_setup` row exists in `unverified_registrations` for the email, re-registration is blocked until the 5-minute window expires.
 - **OTP Expiry**: Verification codes expire **5 minutes** (`300000ms`) after creation.
   - *Note*: In the current implementation (`api/v1/coach/onboarding.js`), OTP is stubbed to `'123456'` (with `generateOtp()` available in `libs/utils.js` for production wiring).
+- **Two OTP tables**: `unverified_registrations` is used only once, for sign-up. Verified coaches use `verifications` (one row per coach) for password reset.
+- **Password reset is 3 steps**: Forgot Password -> Verify Reset OTP -> Reset Password. Reset Password only works after the OTP has been verified (`isVerified = true`), and it logs the coach out by clearing `coaches.token`.
+- **Resend OTP** (`POST /v1/gym/coach/resend-otp`) takes a `requestId` and covers both cases: a verified coach resetting their password (`verifications`, which also resets `isVerified`) or an unverified coach still signing up (`unverified_registrations`). Each resend issues a new OTP with a fresh 5-minute expiry.
+- **Single session**: Only the token stored in `coaches.token` is accepted. Login replaces it; logout and password reset clear it.
 - **Onboarding Resume**: `GET /v1/gym/coach/onboarding/metadata` allows clients to resume an incomplete onboarding flow by returning both saved values and the allowed metadata options.
 - **Onboarding Options** (source of truth: `libs/constants.js` -> `COACH_ONBOARDING`):
   - **Specialties**: `Strength`, `HIIT`, `Powerlifting`, `Kettlebell`, `Mobility`, `Boxing`, `Rehab`, `Nutrition`, `Endurance`, `Pre/Postnatal`, `Yoga`, `Athletic performance`

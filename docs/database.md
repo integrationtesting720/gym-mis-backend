@@ -18,7 +18,7 @@ Configured in `knexfile.js` with three environments:
 Defined in `db/migration/20261221062023_coach.js`.
 
 ### `unverified_registrations`
-Temporary staging table for pending OTP verifications. Rows are deleted upon successful verification.
+Temporary staging table used only for one-time coach sign-up (`account_setup`). Rows are deleted upon successful verification, after which the coach lives in `coaches`.
 
 | Column | Type | Constraints / Default | Description |
 | --- | --- | --- | --- |
@@ -57,9 +57,25 @@ Primary table for verified coaches and their onboarding profile.
 | `updatedAt` | timestamptz | Default `now()` | Last update timestamp |
 | `deletedAt` | timestamptz | Nullable | Soft-delete timestamp (`NULL` = active) |
 
+### `verifications`
+OTP verifications for already-registered coaches (currently `reset_password`). One row per coach; a new request replaces the old one, and the row is deleted once the password is reset.
+
+| Column | Type | Constraints / Default | Description |
+| --- | --- | --- | --- |
+| `id` | serial | Primary key | Auto-increment ID |
+| `coachId` | integer | Not null, Unique, FK -> `coaches.id` | Owning coach |
+| `otp` | varchar | Nullable | 6-digit verification code |
+| `requestId` | varchar | Unique | Random hex identifier returned to client |
+| `action` | varchar | Nullable | Verification action (`reset_password`) |
+| `expireAt` | timestamptz | Nullable | OTP expiration timestamp (5 minutes from creation/resend) |
+| `isVerified` | boolean | Not null, Default `false` | Set to `true` once the OTP is verified; required to reset the password |
+| `createdAt` | timestamptz | Default `now()` | Record creation timestamp |
+
+> `verifications` was added to the existing `20261221062023_coach.js` migration. Databases that already ran it need `npx knex migrate:rollback` followed by `npx knex migrate:latest` (this drops existing coach data).
+
 ## Transactions & Conventions
 
-- **Transactions**: Multi-step writes (`coachRegister`, `coachVerify`) use `getTransaction(db)` from `libs/utils.js` with explicit `trx.commit()` and `trx.rollback(err)`.
+- **Transactions**: Multi-step writes (`coachRegister`, `coachVerify`, `coachLogin`, `forgotPassword`, `verifyResetOtp`, `resetPassword`, `resendOtp`) use `getTransaction(db)` from `libs/utils.js` with explicit `trx.commit()` and `trx.rollback(err)`.
 - **JSONB Serialization**: Array columns (`specialties`, `trainingDays`, `startTimes`) are serialized with `JSON.stringify(...)` on update.
 - **Soft Deletes**: Active coach queries always include `.whereNull('deletedAt')`.
 

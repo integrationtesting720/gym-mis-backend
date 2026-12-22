@@ -1,10 +1,15 @@
 const db = require('../../../db');
+const bcrypt = require('bcryptjs');
 const logger = require('../../../libs/logger');
 const constants = require('../../../libs/constants');
 const {
   RegisterCoachSchema,
   CoachVerifySchema,
-  CoachOnboardingSchema
+  CoachOnboardingSchema,
+  CoachLoginSchema,
+  CoachForgotPasswordSchema,
+  CoachResetPasswordSchema,
+  CoachResendOtpSchema
 } = require('../../../schema/coach');
 const {
   getRandomString,
@@ -71,7 +76,7 @@ const coachRegister = async (req, res) => {
       .transacting(trx)
       .insert({
         email,
-        password,
+        password: bcrypt.hashSync(password, 8),
         fullName,
         otp: '123456', // generateOtp(),
         requestId: getRandomString('', ''),
@@ -254,9 +259,278 @@ const coachOnboarding = async (req, res) => {
   }
 };
 
+const coachLogin = async (req, res) => {
+  const trx = await getTransaction(db);
+  try {
+    const { error, value: data } = CoachLoginSchema.validate(req.body);
+    if (error) {
+      await trx.rollback(error);
+      return res.badRequest(error.message);
+    }
+
+    const { email, password } = data;
+
+    const [coach] = await db('coaches')
+      .transacting(trx)
+      .where({ email })
+      .whereNull('deletedAt')
+      .limit(1);
+
+    if (!coach) {
+      await trx.rollback(new Error('Coach not found'));
+      return res.badRequest('Coach not found');
+    }
+
+    if (!bcrypt.compareSync(password, coach.password)) {
+      await trx.rollback(new Error('Password mismatch'));
+      return res.badRequest('Wrong password');
+    }
+
+    const token = createJWTtokwn({
+      coachId: coach.id,
+      email: coach.email,
+      fullName: coach.fullName
+    });
+
+    await db('coaches')
+      .transacting(trx)
+      .where({ id: coach.id })
+      .update({ token });
+
+    await trx.commit();
+
+    return res.ok({
+      message: 'Coach logged in',
+      token: token
+    });
+  } catch (error) {
+    await trx.rollback(error);
+    logger.error(`[coachLogin] error: ${error.stack}`);
+    return res.internalServerError();
+  }
+};
+
+const forgotPassword = async (req, res) => {
+  const trx = await getTransaction(db);
+  try {
+    const { error, value: data } = CoachForgotPasswordSchema.validate(req.body);
+    if (error) {
+      await trx.rollback(error);
+      return res.badRequest(error.message);
+    }
+
+    const [coach] = await db('coaches')
+      .transacting(trx)
+      .where({ email: data.email })
+      .whereNull('deletedAt')
+      .limit(1);
+
+    if (!coach) {
+      await trx.rollback(new Error('Coach not found'));
+      return res.badRequest('Coach not found');
+    }
+
+    await db('verifications')
+      .transacting(trx)
+      .where({ coachId: coach.id })
+      .delete();
+
+    const [verification] = await db('verifications')
+      .transacting(trx)
+      .insert({
+        coachId: coach.id,
+        otp: '123456', // generateOtp(),
+        requestId: getRandomString('', ''),
+        action: constants.VERIFICATION_ACTIONS.RESET_PASSWORD,
+        isVerified: false,
+        expireAt: new Date(Date.now() + 300000)
+      })
+      .returning('*');
+
+    await trx.commit();
+
+    return res.ok({
+      message: 'OTP sent for password reset',
+      requestId: verification.requestId
+    });
+  } catch (error) {
+    await trx.rollback(error);
+    logger.error(`[forgotPassword] error: ${error.stack}`);
+    return res.internalServerError();
+  }
+};
+
+const verifyResetOtp = async (req, res) => {
+  const trx = await getTransaction(db);
+  try {
+    const { error, value: data } = CoachVerifySchema.validate(req.body);
+    if (error) {
+      await trx.rollback(error);
+      return res.badRequest(error.message);
+    }
+
+    const { requestId, otp } = data;
+
+    const [verification] = await db('verifications')
+      .transacting(trx)
+      .where({
+        requestId,
+        action: constants.VERIFICATION_ACTIONS.RESET_PASSWORD
+      })
+      .limit(1);
+
+    if (!verification) {
+      await trx.rollback(new Error('Invalid requestId'));
+      return res.badRequest('Invalid requestId');
+    }
+
+    if (new Date(verification.expireAt) <= new Date()) {
+      await trx.rollback(new Error('OTP expired'));
+      return res.badRequest('OTP expired');
+    }
+
+    if (verification.otp !== otp) {
+      await trx.rollback(new Error('Invalid otp'));
+      return res.badRequest('Invalid otp');
+    }
+
+    await db('verifications')
+      .transacting(trx)
+      .where({ id: verification.id })
+      .update({ isVerified: true });
+
+    await trx.commit();
+
+    return res.ok({ isVerified: true, requestId });
+  } catch (error) {
+    await trx.rollback(error);
+    logger.error(`[verifyResetOtp] error: ${error.stack}`);
+    return res.internalServerError();
+  }
+};
+
+const resetPassword = async (req, res) => {
+  const trx = await getTransaction(db);
+  try {
+    const { error, value: data } = CoachResetPasswordSchema.validate(req.body);
+    if (error) {
+      await trx.rollback(error);
+      return res.badRequest(error.message);
+    }
+
+    const { requestId, password } = data;
+
+    const [verification] = await db('verifications')
+      .transacting(trx)
+      .where({
+        requestId,
+        isVerified: true,
+        action: constants.VERIFICATION_ACTIONS.RESET_PASSWORD
+      })
+      .limit(1);
+
+    if (!verification) {
+      await trx.rollback(new Error('Invalid request'));
+      return res.badRequest('Invalid request');
+    }
+
+    const [coach] = await db('coaches')
+      .transacting(trx)
+      .where({ id: verification.coachId })
+      .whereNull('deletedAt')
+      .update({
+        password: bcrypt.hashSync(password, 8),
+        token: null,
+        updatedAt: new Date()
+      })
+      .returning(['id']);
+
+    if (!coach) {
+      await trx.rollback(new Error('Coach not found'));
+      return res.badRequest('Coach not found');
+    }
+
+    await db('verifications')
+      .transacting(trx)
+      .where({ id: verification.id })
+      .delete();
+
+    await trx.commit();
+
+    return res.ok({ message: 'Password reset successful' });
+  } catch (error) {
+    await trx.rollback(error);
+    logger.error(`[resetPassword] error: ${error.stack}`);
+    return res.internalServerError();
+  }
+};
+
+/** Resends OTP for a verified coach (verifications) or a pending sign-up (unverified_registrations). */
+const resendOtp = async (req, res) => {
+  const trx = await getTransaction(db);
+  try {
+    const { error, value: data } = CoachResendOtpSchema.validate(req.body);
+    if (error) {
+      await trx.rollback(error);
+      return res.badRequest(error.message);
+    }
+
+    const { requestId } = data;
+    const otp = '123456'; // generateOtp()
+    const expireAt = new Date(Date.now() + 300000);
+
+    const [verification] = await db('verifications')
+      .transacting(trx)
+      .where({ requestId })
+      .update({ otp, expireAt, isVerified: false })
+      .returning(['id']);
+
+    if (!verification) {
+      const [registration] = await db('unverified_registrations')
+        .transacting(trx)
+        .where({ requestId })
+        .update({ otp, expireAt })
+        .returning(['id']);
+
+      if (!registration) {
+        await trx.rollback(new Error('Invalid requestId'));
+        return res.badRequest('Invalid requestId');
+      }
+    }
+
+    await trx.commit();
+
+    return res.ok({ message: 'OTP resent', requestId });
+  } catch (error) {
+    await trx.rollback(error);
+    logger.error(`[resendOtp] error: ${error.stack}`);
+    return res.internalServerError();
+  }
+};
+
+const coachLogout = async (req, res) => {
+  try {
+    await db('coaches')
+      .where({ id: req.coach.id })
+      .whereNull('deletedAt')
+      .update({ token: null, updatedAt: new Date() });
+
+    return res.ok({ message: 'Coach logged out' });
+  } catch (error) {
+    logger.error(`[coachLogout] error: ${error.stack}`);
+    return res.internalServerError();
+  }
+};
+
 module.exports = {
   coachRegister,
   coachVerify,
   coachOnboardingMetaData,
-  coachOnboarding
+  coachOnboarding,
+  coachLogin,
+  forgotPassword,
+  verifyResetOtp,
+  resetPassword,
+  resendOtp,
+  coachLogout
 };
